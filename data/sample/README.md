@@ -1,7 +1,6 @@
 # Próbka danych
 
-Możesz tu umieścić małą próbkę danych (na przykład kilkadziesiąt rekordów, kilka obrazów albo kilka nagrań), żeby pokazać ich strukturę. Rób to tylko wtedy, gdy pozwala na to licencja danych i zasady prywatności z [zasad projektu](../../PROJECT_RULES.md).
+20 obrazów Fashion-MNIST (po 2 z każdej klasy), wybranych losowo z części train podziału z seedem 42. Etykiety są w `labels.csv` (`file`, `id`, `label`, `class_name`).
 
-Pełnego zbioru nie wrzucasz do repozytorium. Instrukcja albo skrypt pobierania danych ma być opisana w README, w sekcji „Reprodukcja”.
-
-Opisz tu krótko, skąd pochodzi próbka i na jakiej licencji jest udostępniona.
+Źródło: [Fashion-MNIST, Zalando Research](https://github.com/zalandoresearch/fashion-mnist), licencja MIT, copyright Zalando SE.
+Pełny zbiór pobiera notebook `notebooks/01_data_and_protocol.ipynb` do `data/raw/`, który nie trafia do repozytorium.

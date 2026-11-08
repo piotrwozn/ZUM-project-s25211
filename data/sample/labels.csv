@@ -1,0 +1,21 @@
+file,id,label,class_name
+train_00942.png,train_00942,0,T-shirt/top
+train_52636.png,train_52636,0,T-shirt/top
+train_33711.png,train_33711,1,Trouser
+train_52942.png,train_52942,1,Trouser
+train_45209.png,train_45209,2,Pullover
+train_37176.png,train_37176,2,Pullover
+train_44386.png,train_44386,3,Dress
+train_18107.png,train_18107,3,Dress
+train_42509.png,train_42509,4,Coat
+train_34210.png,train_34210,4,Coat
+train_11910.png,train_11910,5,Sandal
+train_59387.png,train_59387,5,Sandal
+train_56079.png,train_56079,6,Shirt
+train_57774.png,train_57774,6,Shirt
+train_09218.png,train_09218,7,Sneaker
+train_35377.png,train_35377,7,Sneaker
+train_32774.png,train_32774,8,Bag
+train_18659.png,train_18659,8,Bag
+train_43725.png,train_43725,9,Ankle boot
+train_05559.png,train_05559,9,Ankle boot
