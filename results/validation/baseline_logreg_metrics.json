@@ -1,0 +1,248 @@
+{
+  "experiment": "baseline_logreg",
+  "task": 2,
+  "level": "A",
+  "seed": 42,
+  "final_test_used": false,
+  "split_counts": {
+    "train": {
+      "examples": 49926,
+      "groups": 49798
+    },
+    "validation": {
+      "examples": 9986,
+      "groups": 9960
+    }
+  },
+  "selected_C": 0.1,
+  "hyperparameters": {
+    "C": 0.1,
+    "class_weight": null,
+    "dual": false,
+    "fit_intercept": true,
+    "intercept_scaling": 1,
+    "l1_ratio": 0.0,
+    "max_iter": 1000,
+    "n_jobs": null,
+    "penalty": "deprecated",
+    "random_state": 42,
+    "solver": "lbfgs",
+    "tol": 0.0001,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "n_iter": 309,
+  "converged": true,
+  "train_macro_f1": 0.873728,
+  "train_accuracy": 0.874334,
+  "cost": {
+    "fit_time_s": 10.226,
+    "val_predict_time_s": 0.0353,
+    "rss_mb": 1022.3,
+    "rss_delta_mb": 217.3,
+    "fit_peak_alloc_mb": 298.6,
+    "model_size_kb": 31.9
+  },
+  "hardware": {
+    "python": "3.13.17",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "cpu_cores_physical": 24,
+    "cpu_threads_logical": 32,
+    "ram_gb": 63.7,
+    "device": "cpu",
+    "versions": {
+      "scikit_learn": "1.9.1",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "joblib": "1.6.0",
+      "psutil": "7.2.2"
+    }
+  },
+  "macro_f1": 0.8526808723627142,
+  "accuracy": 0.8533947526537152,
+  "per_class": {
+    "T-shirt/top": {
+      "precision": 0.7874531835205992,
+      "recall": 0.8418418418418419,
+      "f1": 0.8137397194000967,
+      "support": 999
+    },
+    "Trouser": {
+      "precision": 0.9854318418314256,
+      "recall": 0.9565656565656566,
+      "f1": 0.9707842132239877,
+      "support": 990
+    },
+    "Pullover": {
+      "precision": 0.7462235649546828,
+      "recall": 0.741,
+      "f1": 0.7436026091319619,
+      "support": 1000
+    },
+    "Dress": {
+      "precision": 0.8672480620155039,
+      "recall": 0.895,
+      "f1": 0.8809055118110236,
+      "support": 1000
+    },
+    "Coat": {
+      "precision": 0.7392120075046904,
+      "recall": 0.7887887887887888,
+      "f1": 0.7631961259079904,
+      "support": 999
+    },
+    "Sandal": {
+      "precision": 0.9349593495934959,
+      "recall": 0.92,
+      "f1": 0.9274193548387096,
+      "support": 1000
+    },
+    "Shirt": {
+      "precision": 0.6507936507936508,
+      "recall": 0.5745745745745746,
+      "f1": 0.6103136629452419,
+      "support": 999
+    },
+    "Sneaker": {
+      "precision": 0.9118217054263565,
+      "recall": 0.941,
+      "f1": 0.9261811023622047,
+      "support": 1000
+    },
+    "Bag": {
+      "precision": 0.9640657084188912,
+      "recall": 0.93993993993994,
+      "f1": 0.9518499746578813,
+      "support": 999
+    },
+    "Ankle boot": {
+      "precision": 0.9416498993963782,
+      "recall": 0.936,
+      "f1": 0.9388164493480441,
+      "support": 1000
+    }
+  },
+  "confusion_matrix": [
+    [
+      841,
+      5,
+      19,
+      35,
+      4,
+      1,
+      83,
+      1,
+      9,
+      1
+    ],
+    [
+      5,
+      947,
+      6,
+      24,
+      3,
+      0,
+      4,
+      0,
+      1,
+      0
+    ],
+    [
+      17,
+      1,
+      741,
+      9,
+      130,
+      0,
+      97,
+      0,
+      5,
+      0
+    ],
+    [
+      33,
+      6,
+      9,
+      895,
+      35,
+      0,
+      21,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      99,
+      29,
+      788,
+      1,
+      78,
+      0,
+      3,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      2,
+      0,
+      920,
+      1,
+      45,
+      3,
+      27
+    ],
+    [
+      161,
+      2,
+      114,
+      32,
+      103,
+      1,
+      574,
+      0,
+      12,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      29,
+      0,
+      941,
+      0,
+      30
+    ],
+    [
+      8,
+      0,
+      5,
+      6,
+      3,
+      11,
+      24,
+      3,
+      939,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      21,
+      0,
+      42,
+      1,
+      936
+    ]
+  ]
+}

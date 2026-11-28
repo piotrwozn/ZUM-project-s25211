@@ -1,11 +1,20 @@
 import hashlib
+import json
+import os
+import platform
+import sys
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
+import psutil
+import sklearn
 import torch
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
+                             precision_recall_fscore_support)
 from sklearn.model_selection import StratifiedGroupKFold
 from torchvision.datasets import FashionMNIST
 
@@ -129,3 +138,116 @@ def make_split(meta, n_folds=6, seed=42):
     meta.loc[pool.index, "split"] = "train"
     meta.loc[pool.index[val_pos], "split"] = "validation"
     return meta
+
+
+def load_train_val(data_dir, split_dir):
+    """Load only train and validation splits from FashionMNIST(train=True) with integrity checks."""
+    data_dir = Path(data_dir)
+    split_dir = Path(split_dir)
+    info = json.loads((split_dir / "split_info.json").read_text(encoding="utf-8"))
+
+    train_ds = FashionMNIST(data_dir, train=True, download=True)
+    raw_dir = data_dir / "FashionMNIST" / "raw"
+    for fname in ("train-images-idx3-ubyte.gz", "train-labels-idx1-ubyte.gz"):
+        assert file_md5(raw_dir / fname) == info["raw_md5"][fname], f"MD5 mismatch for {fname}"
+
+    train_df = pd.read_csv(split_dir / "train_ids.csv")
+    val_df = pd.read_csv(split_dir / "validation_ids.csv")
+
+    assert train_df["id"].str.startswith("train_").all()
+    assert val_df["id"].str.startswith("train_").all()
+    assert set(train_df["id"]).isdisjoint(set(val_df["id"]))
+    assert set(train_df["group_id"]).isdisjoint(set(val_df["group_id"]))
+    assert len(train_df) == info["counts"]["train"]["examples"]
+    assert train_df["group_id"].nunique() == info["counts"]["train"]["groups"]
+    assert len(val_df) == info["counts"]["validation"]["examples"]
+    assert val_df["group_id"].nunique() == info["counts"]["validation"]["groups"]
+
+    raw_images = train_ds.data.numpy()
+    raw_labels = train_ds.targets.numpy()
+
+    def _slice(df):
+        idx = df["id"].str.slice(6).astype(int).to_numpy()
+        x = raw_images[idx]
+        y = raw_labels[idx].astype(np.int64)
+        assert np.array_equal(y, df["label"].to_numpy())
+        return x, y, df
+
+    return _slice(train_df), _slice(val_df)
+
+
+def flatten_and_scale(images):
+    """Flatten (N, H, W) uint8 images to (N, H*W) float32 scaled to [0, 1]."""
+    return np.asarray(images, dtype=np.float32).reshape(len(images), -1) / 255.0
+
+
+def evaluate_predictions(y_true, y_pred, classes=CLASSES):
+    """Compute macro-F1, accuracy, per-class metrics, and confusion matrix."""
+    prec, rec, f1, sup = precision_recall_fscore_support(
+        y_true, y_pred, labels=list(range(len(classes))), zero_division=0
+    )
+    per_class = {
+        name: {
+            "precision": float(prec[i]),
+            "recall": float(rec[i]),
+            "f1": float(f1[i]),
+            "support": int(sup[i]),
+        }
+        for i, name in enumerate(classes)
+    }
+    cm = confusion_matrix(y_true, y_pred, labels=list(range(len(classes))))
+    return {
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "per_class": per_class,
+        "confusion_matrix": cm.tolist(),
+    }
+
+
+def save_validation_results(name, ids, y_true, y_pred, metrics, out_dir, y_proba=None):
+    """Save validation metrics JSON and per-example predictions CSV."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{name}_metrics.json").write_text(
+        json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    pred_df = pd.DataFrame({
+        "id": np.asarray(ids),
+        "true_label": np.asarray(y_true, dtype=int),
+        "pred_label": np.asarray(y_pred, dtype=int),
+    })
+    if y_proba is not None:
+        pred_arr = np.asarray(y_pred, dtype=int)
+        pred_df["pred_prob"] = np.round(y_proba[np.arange(len(pred_arr)), pred_arr], 6)
+    pred_df.to_csv(out_dir / f"{name}_predictions.csv", index=False)
+
+
+def hardware_info():
+    """Collect Python, library versions, CPU, and RAM details."""
+    cpu_name = platform.processor() or platform.machine()
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            ) as key:
+                cpu_name = str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+        except OSError:
+            pass
+    return {
+        "python": platform.python_version(),
+        "os": platform.platform(),
+        "cpu": cpu_name,
+        "cpu_cores_physical": psutil.cpu_count(logical=False),
+        "cpu_threads_logical": os.cpu_count(),
+        "ram_gb": round(psutil.virtual_memory().total / (1024 ** 3), 1),
+        "device": "cpu",
+        "versions": {
+            "scikit_learn": sklearn.__version__,
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+            "joblib": joblib.__version__,
+            "psutil": psutil.__version__,
+        },
+    }

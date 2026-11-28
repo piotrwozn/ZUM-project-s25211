@@ -172,10 +172,18 @@ Wyniki na validation:
 
 | Podejście | Zadanie | Metryka główna | Metryki pomocnicze | Czas i sprzęt | Uwagi |
 |---|---|---|---|---|---|
-| Trivial baseline | 2 | | | | |
-| Baseline | 2 | | | | |
+| Trivial baseline | 2 | `macro-F1 = 0.0182` | `accuracy = 0.1001` (`stratified`: `macro-F1 = 0.1032`, `acc = 0.1032`) | `fit 0.18 s`, `val 0.03 s`, `ΔRSS 154 MB` (`959 MB` proc. z `torch`), CPU (i9-14900K, bez GPU) | `DummyClassifier(most_frequent)` w `Pipeline`; 9 klas ma `F1 = 0` |
+| Baseline | 2 | `macro-F1 = 0.8527` | `accuracy = 0.8534` (F1 klas: od `0.6103` `Shirt` do `0.9708` `Trouser`) | `fit 10.23 s` (siatka 4× `C`: `112.5 s`), `val 0.04 s`, `ΔRSS 217 MB` (`1022 MB` proc., `31.9 KB` model), CPU (i9-14900K, bez GPU) | `Pipeline`: piksele `/ 255.0` → `LogisticRegression(C=0.1, lbfgs)`; `final test` nieużywany |
 | Podejście pretrained | 3 | | | | |
 | Rozszerzenie | 4 | | | | |
+
+### Zadanie 2 — baseline (poziom A)
+
+Szczegóły, wykresy i pełne tabele znajdują się w [notebooks/02_baseline.ipynb](notebooks/02_baseline.ipynb) oraz w [results/experiment_log.md](results/experiment_log.md).
+
+1. **Pipeline i uzasadnienie preprocessingu:** wszystkie modele działają wyłącznie na danych z `train` (`49 926` obrazów) i `validation` (`9 986` obrazów) wczytanych przez `load_train_val()` z [src/fmnist.py](src/fmnist.py) — plik testowy i `splits/test_ids.csv` nie są otwierane. Wewnątrz `sklearn.pipeline.Pipeline` obrazy 28 × 28 są spłaszczane do 784 cech i dzielone przez `255.0` (`flatten_and_scale`). Świadomie pominięto `StandardScaler`: wszystkie piksele są już w tej samej skali `[0, 1]`, a na samym `train` 11/784 pikseli brzegowych ma `std < 0.01` (49/784 ma `std < 0.05`), więc dzielenie przez odchylenie standardowe wzmacniałoby szum czarnego tła. Pominięto też PCA i augmentacje, aby zachować czysty, interpretowalny baseline dla porównania z Zadaniem 3.
+2. **Wybór hiperparametru `C`:** dla `LogisticRegression(solver="lbfgs", max_iter=1000, random_state=42)` sprawdzono siatkę `C ∈ {0.01, 0.1, 1.0, 10.0}`. Wszystkie modele zbiegły bez ostrzeżeń (`n_iter` od 185 do 940); `train macro-F1` rośnie monotonicznie (`0.8570 → 0.8868`), a optimum na `validation` osiągnięto dla `C = 0.1` (`macro-F1 = 0.8527`, `accuracy = 0.8534`; powyżej `0.1` wynik spada do `0.8439` przy `C = 10.0`). Wytrenowany `Pipeline` zapisano w [results/validation/baseline_logreg.joblib](results/validation/baseline_logreg.joblib) (`31.9 KB`), a metryki i predykcje w [results/validation/](results/validation/). Całkowity `RSS` procesu (~`959–1022 MB`) obejmuje bazowe ~`805 MB` po załadowaniu `torch`/`torchvision` w `src/fmnist.py`; faktyczny przyrost dla `LogisticRegression` ponad `DummyClassifier` to ok. `64 MB` (`ΔRSS = 217 MB` vs `154 MB`).
+3. **Macierz pomyłek i analiza 5 błędów:** na `validation` popełniono `1 464` błędy (`14.66%`). Klasy o wyraźnej sylwetce mają wysokie F1 (`Trouser` `0.9708`, `Bag` `0.9518`, `Ankle boot` `0.9388`, `Sandal` `0.9274`, `Sneaker` `0.9262`), natomiast **`906` (`61.9%`)** błędów skupia się między czterema klasami górnej garderoby (`Shirt → T-shirt/top`: `161`, `Pullover → Coat`: `130`, `Shirt → Pullover`: `114`, `Shirt → Coat`: `103`, `Coat → Pullover`: `99`), a **`194` (`13.3%`)** w klastrze obuwia (`Sandal → Sneaker`: `45`, `Ankle boot → Sneaker`: `42`). Analiza 5 konkretnych błędów z obu klastrów (`train_54980`, `train_49500`, `train_15570`, `train_59990`, `train_52717`) wskazuje jako główne hipotezy przyczyn: (a) silne uzależnienie liniowych wag `Shirt` od obecności długich rękawów (`train_54980` mylony z `T-shirt/top`, `p=0.99`), (b) maskowanie detali kroju przez kontrastowy wzór lub nadruk (`train_15570`, `train_49500`), (c) nakładanie się sylwetki krótszych okryć wierzchnich i swetrów (`train_59990`), oraz (d) płaską podeszwę sandałów bez obcasa przypominającą w 28 × 28 profil sneakersów (`train_52717`, `p=0.99`).
 
 Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu tagu `final-freeze`:
 
@@ -189,11 +197,15 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 
 ## Reprodukcja
 
-1. **Środowisko:** Python 3.13.17 w wirtualnym środowisku `.venv`. Biblioteki są w `requirements.txt` (`pip install -r requirements.txt`). Wersja torch z obsługą GPU: `pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126`.
+1. **Środowisko:** Python 3.13.17 w wirtualnym środowisku `.venv`. Biblioteki są w `requirements.txt` (`pip install -r requirements.txt`, dla Zadania 2 dopisano jawnie używane `joblib==1.6.0` i `psutil==7.2.2`). Wersja torch z obsługą GPU: `pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126`.
 2. **Dane:** pobierane automatycznie do `data/raw/`, który jest w `.gitignore`.
 3. **Próbka:** `data/sample/` zawiera 20 obrazów z train (po 2 z każdej klasy) i plik `labels.csv`. Tworzy je ostatnia komórka notebooka.
-4. **Kolejność uruchamiania:** Zadanie 1 to notebook `notebooks/01_data_and_protocol.ipynb`, uruchamiany z katalogu `notebooks/`. Wspólny kod jest w `src/fmnist.py`.
-5. **Sprzęt i czas:** odległości między obrazami liczone są na karcie RTX 4080 SUPER, co zajmuje około minuty. Na CPU obliczenia trwają kilka minut.
+4. **Kolejność uruchamiania:** oba notebooki uruchamiane są z katalogu `notebooks/` (wspólny kod jest w `src/fmnist.py`):
+    * Zadanie 1: `notebooks/01_data_and_protocol.ipynb` (audyt i utworzenie `splits/`);
+    * Zadanie 2: `notebooks/02_baseline.ipynb` (wczytuje wyłącznie `train` i `validation` ze `splits/`, bez `final test`, zapisuje wyniki do `results/validation/`).
+5. **Sprzęt i czas:**
+    * Zadanie 1: odległości między obrazami liczone są na karcie RTX 4080 SUPER, co zajmuje około minuty (na CPU kilka minut);
+    * Zadanie 2: całość liczona wyłącznie na CPU (`Intel Core i9-14900K`, `63.7 GB` RAM, bez GPU); trening wybranego `LogisticRegression` (`C=0.1`) trwa ok. `10.2 s` (cała siatka 4 wartości `C` ok. `112.5 s`, `DummyClassifier` `< 0.2 s`).
 6. **Wersja podziału:** wiążące są pliki podziału zapisane w repozytorium. Na innym sprzęcie odległości liczone w float32 mogą minimalnie różnić się na granicy progu, a inna wersja scikit-learn może inaczej przydzielić grupy do validation. Dlatego kolejne etapy wczytują identyfikatory z `splits/` i nie tworzą podziału od nowa.
 
 ## Ograniczenia
@@ -202,12 +214,15 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 2. Próg RMSE ≤ 0.05 został ustalony na podstawie oglądania par, a nie gotowej reguły. Między 0.05 a 0.07 nadal pojedynczo trafiają się pary wyglądające na ten sam produkt, więc niewielka część takich par może znaleźć się po obu stronach podziału. Wyższy próg tego nie rozwiązuje, bo łączy też wiele różnych produktów.
 3. Niska rozdzielczość (28 × 28) i skala szarości wyraźnie różnią się od danych ImageNet. Powiększenie obrazu nie dodaje informacji, więc wynik modelu pretrained dotyczy tego konkretnego przeniesienia między domenami, a nie MobileNetV3 w ogóle.
 4. Wszystkie obrazy pochodzą z jednego sklepu i mają jeden styl zdjęć, więc wyników nie można automatycznie przenieść na inne zdjęcia ubrań.
+5. Model liniowy na surowych pikselach (`LogisticRegression`) nie jest odporny na różnice długości rękawów, kroju, kołnierzyka ani kontrastowych wzorów na ubraniach, co powoduje silne nakładanie się klas `Shirt`, `T-shirt/top`, `Pullover` i `Coat`.
+6. Wynik `macro-F1 = 0.8527` na `validation` po wyborze parametru `C` na tym samym zbiorze jest estymatą deweloperską, a nie niezależną oceną końcową.
 
 ## Dziennik zmian
 
 | Data | Zadanie | Co zmieniono i dlaczego |
 |---|---|---|
 | 2026-11-08 | 1 | Audyt danych, grupowanie bliskich duplikatów (RMSE ≤ 0.05, również po odbiciu i przesunięciu), usunięcie z train 88 kopii obrazów testowych, podział train / validation (StratifiedGroupKFold, seed 42), zamrożenie oficjalnego testu jako final test. |
+| 2026-11-28 | 2 | Trivial baseline (`DummyClassifier` `most_frequent` oraz kontrolnie `stratified`) i baseline poziomu A (piksele `[0, 1]` + `LogisticRegression` w `Pipeline`, dobór `C` na `validation`, macierz pomyłek, analiza 5 błędów, zapis wyników i modelu `.joblib` w `results/validation/`, dziennik eksperymentów). `Final test` nieużywany. |
 
 ## Licencja projektu
 
