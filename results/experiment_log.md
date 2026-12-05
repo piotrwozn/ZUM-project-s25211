@@ -71,3 +71,21 @@ Wszystkie poniższe wpisy dotyczą wyłącznie zbioru `validation` (`9 986` obra
 * Pliki z wynikami w `results/`: `validation/extension_mobilenetv3_mlp_metrics.json`, `validation/extension_mobilenetv3_mlp_predictions.csv`, `validation/extension_mobilenetv3_mlp_grid.csv`, `validation/extension_mobilenetv3_mlp_confusion_matrix.csv`, `validation/extension_mobilenetv3_mlp.joblib`.
 * Commit: tag `task-4` (hipoteza i kryterium pre-rejestrowane wcześniej w commicie `a064451`, podział z commita `069140e`, tag `task-1`).
 * Wnioski: hipoteza się potwierdziła (`0.9245 ≥ 0.9221`, błędy w klastrze górnej garderoby spadły z `538` do `467`, największe zyski w `Coat`, `Pullover` i `Shirt`, `311` naprawionych błędów vs `219` regresji względem Zadania 3). Wynik pozostaje jednak estymatą deweloperską z jednego seeda (`42`) przy widocznej luce `train`–`val` (`0.9936` vs `0.9245`) i nadal `62.1%` błędów w klastrze górnej garderoby.
+
+
+## Wpis: Final test — zamrożony system poziomu C (`extension_mobilenetv3_mlp`)
+
+* Data: 2026-12-05
+* Zadanie: 5
+* Poziom (A, B albo C): C (finalny system zamrożony w `final_system.md`, tag `final-freeze`, commit `211c6a9`)
+* Cel albo hipoteza: jednorazowa, niezależna ocena generalizacji wybranego i zamrożonego systemu `extension_mobilenetv3_mlp` na zamrożonym w Zadaniu 1 zbiorze `final test` (`10 000` obrazów w `9 990` grupach), bez ponownego trenowania ani jakichkolwiek zmian modelu.
+* Reprezentacja i preprocessing: identyczne jak w Zadaniach 3 i 4 (`28 × 28` → `224 × 224` bilinear bez `CenterCrop` → 3 kanały RGB → normalizacja ImageNet → zamrożony `MobileNetV3 Small` `IMAGENET1K_V1` `features` + `AdaptiveAvgPool2d(1)` → `576` cech → `StandardScaler` wewnątrz zapisanego `Pipeline`).
+* Model i hiperparametry: dokładnie ten sam zapisany plik `results/validation/extension_mobilenetv3_mlp.joblib` (zweryfikowana suma SHA-256: `64800bc657a1d107f6054e6d36538cfab0c410511af3208d5d3f1be30820c73f`), bez ponownego trenowania (`retrained_after_selection=false`).
+* Co jest zamrożone, a co trenowane: cały system jest zamrożony (`0` trenowanych parametrów w Zadaniu 5).
+* Sposób wyboru hiperparametrów: brak — system został zamrożony w tagu `final-freeze` wyłącznie na podstawie wyników z `validation`.
+* Seed: 42
+* Wynik na `final test` (metryka główna i pomocnicze): **`macro-F1 = 0.9241`** (`0.924055`, różnica wobec `validation`: `-0.0004` / `-0.04 p.p.`), **`accuracy = 0.9241`** (`759` błędów na `10 000` obrazach). F1 per klasa: `Bag 0.9875`, `Trouser 0.9859`, `Sandal 0.9820`, `Ankle boot 0.9666`, `Sneaker 0.9625`, `Dress 0.9088`, `Pullover 0.8971`, `Coat 0.8940`, `T-shirt/top 0.8808`, `Shirt 0.7754`.
+* Koszt (czas, sprzęt, pamięć): ekstrakcja cech `final test` (`10 000` obrazów) na Apple Silicon MPS: `6.71 s`, predykcja `Pipeline` na CPU: `0.0253 s`, łącznie **`6.74 s`** (`0.674 ms/obraz`); `RSS = 605.4 MB` (`ΔRSS = +148.3 MB` względem `457.1 MB` bazowego); rozmiar `Pipeline`: `1 783.8 KB` (`1.74 MB`) + `9.83 MB` wag encodera; sprzęt: Apple Silicon MPS + CPU (`12` rdzeni, `18.0 GB` RAM, `macOS arm64`, `Python 3.12.16`, `torch 2.14.1`, `torchvision 0.29.1`, `scikit-learn 1.9.1`).
+* Pliki z wynikami w `results/`: `final_test/final_system_metrics.json`, `final_test/final_system_predictions.csv`, `final_test/final_system_confusion_matrix.csv`.
+* Commit: tag `task-5` (po wcześniejszym tagu `final-freeze` w commicie `211c6a9`; podział z commita `069140e`, tag `task-1`).
+* Wnioski: wynik na `final test` (`0.9241`) jest niemal identyczny z wynikiem `validation` (`0.9245`, `Δ = -0.0004`), co potwierdza brak przeuczenia do zbioru walidacyjnego oraz zasadność wyboru systemu poziomu C. Struktura błędów pozostała stabilna (`59.9%` w klastrze górnej garderoby, `21.7%` `Dress ↔ górna garderoba`, `11.5%` obuwie), a głównym zaobserwowanym ograniczeniem operacyjnym jest nadmierna pewność prawdopodobieństw softmax (`p = 1.000` na części błędów).

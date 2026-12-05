@@ -229,11 +229,23 @@ Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu t
 
 | System | Metryka główna | Metryki pomocnicze |
 |---|---|---|
-| [nazwa z `final_system.md`] | | |
+| `extension_mobilenetv3_mlp` (zamrożony `MobileNetV3 Small` + `StandardScaler` + `MLP(256, ReLU, alpha=0.01)`) | **`macro-F1 = 0.9241`** (`0.924055`; `Δ = -0.0004` vs `validation`) | `accuracy = 0.9241` (`759` błędów / `10 000`), F1 klas: od `0.7754` (`Shirt`) do `0.9875` (`Bag`); inferencja `6.74 s` (`0.674 ms/obraz`, MPS + CPU), `RSS = 605.4 MB` |
 
 ## Finalny system (Zadanie 5)
 
-Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawie validation.]
+Pełny zapis zamrożonego systemu znajduje się w [final_system.md](final_system.md) (commit `211c6a9`, tag `final-freeze`), a jednorazowa ewaluacja końcowa w [notebooks/05_final_evaluation.ipynb](notebooks/05_final_evaluation.ipynb) oraz [results/final_test/](results/final_test/).
+
+1. **Wybór finalnego systemu i uzasadnienie (wyłącznie na podstawie `validation`):** spośród czterech ocenionych podejść (`Dummy`: `0.0182`, poziom A `baseline_logreg`: `0.8527`, poziom B `pretrained_mobilenetv3_logreg`: `0.9151`, poziom C `extension_mobilenetv3_mlp`: `0.9245`) wybrano poziom C (`results/validation/extension_mobilenetv3_mlp.joblib`, SHA-256 `64800bc657a1d107f6054e6d36538cfab0c410511af3208d5d3f1be30820c73f`), bez ponownego trenowania na `train + validation`. System osiągnął najwyższe `macro-F1` (`+0.0094` ponad B i `+0.0718` ponad A), spełnił oba pre-rejestrowane kryteria Zadania 4 (`≥ 0.9221` i redukcja błędów w klastrze górnej garderoby z `538` do `467`) przy zachowaniu lekkiego, zamrożonego encodera (`0.057` GFLOPs) i bardzo niskiego kosztu inferencji.
+2. **Porównanie `final test` z `validation`:** po utworzeniu tagu `final-freeze` uruchomiono `final test` dokładnie jeden raz (`10 000` obrazów, `9 990` grup), uzyskując **`macro-F1 = 0.9241`** (`accuracy = 0.9241`). Różnica względem `validation` (`0.9245`) wynosi jedynie **`-0.0004` (`-0.04 p.p.`)**, mieszcząc się głęboko w 95% przedziale ufności (`±0.6–0.7 p.p.`). Wynik na `final test` w pełni potwierdza zasadność wyboru poziomu C oraz brak istotnego przeuczenia do zbioru walidacyjnego.
+3. **Analiza błędów i przykładów sukcesów (`validation` i `final test`, bez zmian systemu):** rozkład błędów na `final test` (`759` błędów = `7.59%`) niemal dokładnie powtarza wzorzec z `validation` (`752` błędy = `7.53%`):
+   * **Klaster górnej garderoby (`Shirt`, `T-shirt/top`, `Pullover`, `Coat`):** `455 / 759` (`59.9%` vs `62.1%` na `validation`; najczęstsze pary: `Shirt → T-shirt/top` `86`, `T-shirt/top → Shirt` `79`, `Shirt → Coat` `61`, `Pullover → Shirt` `54`, `Shirt → Pullover` `45`, `Coat → Shirt` `41`).
+   * **`Dress` ↔ górna garderoba:** `165 / 759` (`21.7%`, m.in. `Dress → Shirt` `40`).
+   * **Klaster obuwia (`Sandal`, `Sneaker`, `Ankle boot`):** `87 / 759` (`11.5%` vs `11.4%` na `validation`; m.in. `Ankle boot → Sneaker` `35`).
+   * **Pozostałe:** `52 / 759` (`6.9%`).
+   * **Przykłady i hipotezy:** system pewnie rozpoznaje typowe sylwetki i krawędzie także w trudniejszych klasach (`test_00007` `Shirt`, `test_00079` `Coat`, `test_00001` `Pullover`, `test_00008` `Sandal` — wszystkie `p = 1.000`), natomiast wśród pewnych siebie błędów (`test_07130` `Shirt → Coat`, `test_00147` `Shirt → Dress`, `test_01194` `Pullover → Shirt`, `test_03531` `T-shirt/top → Dress`, wszystkie `p_pred = 1.000`) główne hipotezy to nakładanie się sylwetki dłuższych górnych ubrań z sukienkami/płaszczami w `28 × 28` oraz silna nadmierna pewność (overconfidence) prawdopodobieństw softmax MLP.
+4. **Koszt systemu:** pełna inferencja na `10 000` obrazach testowych trwała `6.74 s` (`6.71 s` ekstrakcji na MPS + `0.0253 s` predykcji MLP na CPU, tj. `0.674 ms/obraz`), `RSS = 605.4 MB` (`ΔRSS = +148.3 MB`), rozmiar artefaktów: `1.74 MB` (`Pipeline`) + `9.83 MB` (wagi `MobileNetV3 Small`).
+5. **Czego wynik nie dowodzi:** `macro-F1 = 0.9241` dotyczy wyłącznie ujednoliconych miniatur katalogowych `28 × 28` w skali szarości z jednego sklepu (Zalando) i nie dowodzi generalizacji na zdjęcia z telefonu, zdjęcia na osobach, kolorowe tła ani inne sklepy; nie dowodzi też przewagi nad pełnym fine-tuningiem encodera ani pełnej niezależności od seeda (`42`), a jednostką generalizacji pozostaje zdjęcie/grupa bliskich duplikatów (brak ID produktu).
+6. **Kwestie etyczne i ryzyka użycia:** zbiór Fashion-MNIST nie zawiera danych osobowych ani wizerunków ludzi, więc nie wiąże się z ryzykiem naruszenia prywatności. W realnym zastosowaniu e-commerce istotnymi ryzykami są jednak: `~7.6%` błędnej kategoryzacji (w tym `~22.5%` błędów dla `Shirt`), brak kalibracji softmax (`p = 1.000` przy części błędów utrudnia automatyczne wyłapywanie niepewnych przypadków) oraz potencjalnie gorsza jakość dla fasonów i strojów spoza europejskiego katalogu Zalando z 2017 r. Przed ewentualnym użyciem produkcyjnym konieczna byłaby kalibracja prawdopodobieństw (np. temperature scaling) i mechanizm weryfikacji przez człowieka.
 
 ## Reprodukcja
 
@@ -244,12 +256,14 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
     * Zadanie 1: `notebooks/01_data_and_protocol.ipynb` (audyt i utworzenie `splits/`);
     * Zadanie 2: `notebooks/02_baseline.ipynb` (wczytuje wyłącznie `train` i `validation` ze `splits/`, bez `final test`, zapisuje wyniki do `results/validation/`);
     * Zadanie 3: `notebooks/03_pretrained.ipynb` (wczytuje wyłącznie `train` i `validation` ze `splits/`, ekstrahuje 576-wymiarowe cechy z `MobileNetV3 Small` do lokalnego `data/features/`, dopasowuje `StandardScaler + LogisticRegression`, zapisuje wyniki do `results/validation/`);
-    * Zadanie 4: `notebooks/04_extension.ipynb` (wczytuje zapisane cechy z `data/features/mobilenet_v3_small_train_val.npz`, weryfikuje identyfikatory ze `splits/`, uruchamia pre-rejestrowaną siatkę 4 konfiguracji `StandardScaler + MLPClassifier`, zapisuje wyniki do `results/validation/`).
+    * Zadanie 4: `notebooks/04_extension.ipynb` (wczytuje zapisane cechy z `data/features/mobilenet_v3_small_train_val.npz`, weryfikuje identyfikatory ze `splits/`, uruchamia pre-rejestrowaną siatkę 4 konfiguracji `StandardScaler + MLPClassifier`, zapisuje wyniki do `results/validation/`);
+    * Zadanie 5: `notebooks/05_final_evaluation.ipynb` (weryfikuje SHA-256 zamrożonego `results/validation/extension_mobilenetv3_mlp.joblib` z `final_system.md`, wczytuje `t10k` i `splits/test_ids.csv` po sprawdzeniu MD5, uruchamia jednorazową inferencję i zapisuje wyniki do `results/final_test/`).
 5. **Sprzęt i czas:**
     * Zadanie 1: odległości między obrazami liczone są na karcie RTX 4080 SUPER, co zajmuje około minuty (na CPU kilka minut);
     * Zadanie 2: całość liczona wyłącznie na CPU (`Intel Core i9-14900K`, `63.7 GB` RAM, bez GPU); trening wybranego `LogisticRegression` (`C=0.1`) trwa ok. `10.2 s` (cała siatka 4 wartości `C` ok. `112.5 s`, `DummyClassifier` `< 0.2 s`);
     * Zadanie 3: ekstrakcja cech `MobileNetV3 Small` liczona na Apple Silicon MPS (`macOS arm64`, `12` rdzeni, `18.0 GB` RAM, `Python 3.12.16`, `torch 2.14.1`, `torchvision 0.29.1`) zajmuje `31.2 s` (`train`) + `6.2 s` (`validation`), a dopasowanie `StandardScaler + LogisticRegression` (`C=0.1`) na CPU trwa `2.3 s` (cała siatka 4 wartości `C`: `15.1 s`);
-    * Zadanie 4: trening wybranego `StandardScaler + MLPClassifier(256, alpha=0.01)` na CPU (`macOS arm64`, `12` rdzeni, `18.0 GB` RAM) trwa `8.5 s` (cała siatka 4 konfiguracji: `20.3 s`) na zapisanych cechach z Zadania 3.
+    * Zadanie 4: trening wybranego `StandardScaler + MLPClassifier(256, alpha=0.01)` na CPU (`macOS arm64`, `12` rdzeni, `18.0 GB` RAM) trwa `8.5 s` (cała siatka 4 konfiguracji: `20.3 s`) na zapisanych cechach z Zadania 3;
+    * Zadanie 5: jednorazowa ewaluacja `final test` (`10 000` obrazów) na Apple Silicon MPS + CPU trwa `6.74 s` (`6.71 s` ekstrakcji + `0.025 s` predykcji MLP, `0.674 ms/obraz`).
 6. **Wersja podziału:** wiążące są pliki podziału zapisane w repozytorium. Na innym sprzęcie odległości liczone w float32 mogą minimalnie różnić się na granicy progu, a inna wersja scikit-learn może inaczej przydzielić grupy do validation. Dlatego kolejne etapy wczytują identyfikatory z `splits/` i nie tworzą podziału od nowa.
 
 ## Ograniczenia
@@ -260,7 +274,8 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 4. Wszystkie obrazy pochodzą z jednego sklepu i mają jeden styl zdjęć, więc wyników nie można automatycznie przenieść na inne zdjęcia ubrań.
 5. Model liniowy na surowych pikselach (`LogisticRegression`) nie jest odporny na różnice długości rękawów, kroju, kołnierzyka ani kontrastowych wzorów na ubraniach, co powoduje silne nakładanie się klas `Shirt`, `T-shirt/top`, `Pullover` i `Coat`.
 6. Wyniki `macro-F1 = 0.8527` (Zadanie 2), `0.9151` (Zadanie 3) oraz `0.9245` (Zadanie 4) na `validation` po wyborze konfiguracji na tym samym zbiorze są estymatami deweloperskimi, a nie niezależną oceną końcową.
-7. Porównanie czasów obliczeń między Zadaniem 2 (CPU Intel Core i9-14900K, Windows) a Zadaniami 3–4 (Apple Silicon MPS + CPU, macOS) odbywało się na różnym sprzęcie, dlatego czasy są orientacyjne dla danego stanowiska.
+7. Porównanie czasów obliczeń między Zadaniem 2 (CPU Intel Core i9-14900K, Windows) a Zadaniami 3–5 (Apple Silicon MPS + CPU, macOS) odbywało się na różnym sprzęcie, dlatego czasy są orientacyjne dla danego stanowiska.
+8. Prawdopodobieństwa softmax finalnej sieci MLP wykazują silną nadmierną pewność (overconfidence, np. `p = 1.000` na błędnych predykcjach), więc nie nadają się bezpośrednio do progowania niepewności bez dodatkowej kalibracji.
 
 ## Dziennik zmian
 
@@ -270,6 +285,7 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 | 2026-11-28 | 2 | Trivial baseline (`DummyClassifier` `most_frequent` oraz kontrolnie `stratified`) i baseline poziomu A (piksele `[0, 1]` + `LogisticRegression` w `Pipeline`, dobór `C` na `validation`, macierz pomyłek, analiza 5 błędów, zapis wyników i modelu `.joblib` w `results/validation/`, dziennik eksperymentów). `Final test` nieużywany. |
 | 2026-12-05 | 3 | Podejście pretrained poziomu B (zamrożony `MobileNetV3 Small` `IMAGENET1K_V1` → 576 cech + `StandardScaler` + `LogisticRegression` `C=0.1` w `Pipeline`, `validation macro-F1 = 0.9151`, porównanie z baseline, koszt i analiza błędów naprawionych oraz regresji, zapis wyników w `results/validation/` i lokalnego cache cech w `data/features/`). `Final test` nieużywany. |
 | 2026-12-05 | 4 | Pre-rejestracja hipotezy i kryterium sukcesu poziomu C (commit `a064451`), a następnie eksperyment `MLPClassifier` na zapisanych 576 cechach `MobileNetV3 Small` (`hidden=(256,)`, `alpha=0.01`, `validation macro-F1 = 0.9245`, błędy górnej garderoby `467 < 538` — hipoteza potwierdzona), porównanie A/B/C, koszt i zapis wyników w `results/validation/`. `Final test` nieużywany. |
+| 2026-12-05 | 5 | Zapis i zamrożenie finalnego systemu (`extension_mobilenetv3_mlp`) w `final_system.md` (commit `211c6a9`, tag `final-freeze`), a następnie jednorazowa ewaluacja na `final test` bez ponownego treningu (`macro-F1 = 0.9241`, `accuracy = 0.9241`, `Δ = -0.0004` vs `validation`), analiza błędów, kosztu, ryzyk etycznych oraz finalne README (tag `task-5`). |
 
 ## Licencja projektu
 
