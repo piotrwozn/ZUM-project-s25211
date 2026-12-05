@@ -1,0 +1,275 @@
+{
+  "experiment": "pretrained_mobilenetv3_logreg",
+  "model": "MobileNetV3-Small (IMAGENET1K_V1, frozen features+avgpool) + StandardScaler + LogisticRegression",
+  "task": 3,
+  "level": "B",
+  "split": "validation",
+  "final_test_used": false,
+  "seed": 42,
+  "split_counts": {
+    "train": {
+      "examples": 49926,
+      "groups": 49798
+    },
+    "validation": {
+      "examples": 9986,
+      "groups": 9960
+    }
+  },
+  "pretrained_model": {
+    "weights": "MobileNet_V3_Small_Weights.IMAGENET1K_V1",
+    "imagenet_acc1": 67.668,
+    "imagenet_acc5": 87.402,
+    "gflops": 0.057,
+    "weights_file_mb": 9.829,
+    "min_size": [
+      1,
+      1
+    ],
+    "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#mobilenetv3-large--small",
+    "encoder_frozen_params": 927008,
+    "unused_imagenet_head_params": 1615848,
+    "trainable_encoder_params": 0
+  },
+  "selected_C": 0.1,
+  "hyperparameters": {
+    "C": 0.1,
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "scaler": "StandardScaler",
+    "grid_C": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "n_iter": 168,
+    "converged": true
+  },
+  "parameters": {
+    "frozen_encoder_params": 927008,
+    "unused_imagenet_head_params": 1615848,
+    "trained_scaler_params": 1152,
+    "trained_logreg_params": 5770,
+    "trained_total_params": 6922
+  },
+  "train_macro_f1": 0.9426207361115461,
+  "train_accuracy": 0.9427953370989064,
+  "cost": {
+    "extract_train_time_s": 31.2012,
+    "extract_val_time_s": 6.2357,
+    "fit_time_s": 2.3105,
+    "grid_fit_total_time_s": 15.0914,
+    "val_predict_time_s": 0.0052,
+    "base_rss_mb": 573.56,
+    "rss_after_extract_mb": 769.69,
+    "rss_mb": 916.78,
+    "rss_delta_mb": 343.22,
+    "fit_peak_alloc_mb": 247.0,
+    "model_size_kb": 37.44
+  },
+  "hardware": {
+    "python": "3.12.16",
+    "os": "macOS-27.2.1-arm64-arm-64bit",
+    "cpu": "arm",
+    "cpu_cores_physical": 12,
+    "cpu_threads_logical": 12,
+    "ram_gb": 18.0,
+    "device": "mps",
+    "versions": {
+      "scikit_learn": "1.9.1",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "joblib": "1.6.0",
+      "psutil": "7.2.2",
+      "torch": "2.14.1",
+      "torchvision": "0.29.1"
+    }
+  },
+  "macro_f1": 0.9150696118494697,
+  "accuracy": 0.9154816743440817,
+  "per_class": {
+    "T-shirt/top": {
+      "precision": 0.8520653218059558,
+      "recall": 0.8878878878878879,
+      "f1": 0.8696078431372549,
+      "support": 999
+    },
+    "Trouser": {
+      "precision": 0.9878419452887538,
+      "recall": 0.9848484848484849,
+      "f1": 0.9863429438543247,
+      "support": 990
+    },
+    "Pullover": {
+      "precision": 0.8588120740019474,
+      "recall": 0.882,
+      "f1": 0.8702516033547114,
+      "support": 1000
+    },
+    "Dress": {
+      "precision": 0.9046673286991063,
+      "recall": 0.911,
+      "f1": 0.9078226208271052,
+      "support": 1000
+    },
+    "Coat": {
+      "precision": 0.8533201189296333,
+      "recall": 0.8618618618618619,
+      "f1": 0.8575697211155379,
+      "support": 999
+    },
+    "Sandal": {
+      "precision": 0.9760956175298805,
+      "recall": 0.98,
+      "f1": 0.9780439121756487,
+      "support": 1000
+    },
+    "Shirt": {
+      "precision": 0.8015350877192983,
+      "recall": 0.7317317317317318,
+      "f1": 0.7650444793301936,
+      "support": 999
+    },
+    "Sneaker": {
+      "precision": 0.9556650246305419,
+      "recall": 0.97,
+      "f1": 0.9627791563275434,
+      "support": 1000
+    },
+    "Bag": {
+      "precision": 0.986986986986987,
+      "recall": 0.986986986986987,
+      "f1": 0.986986986986987,
+      "support": 999
+    },
+    "Ankle boot": {
+      "precision": 0.9736040609137055,
+      "recall": 0.959,
+      "f1": 0.9662468513853905,
+      "support": 1000
+    }
+  },
+  "confusion_matrix": [
+    [
+      887,
+      2,
+      20,
+      14,
+      4,
+      0,
+      70,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      975,
+      0,
+      12,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      22,
+      1,
+      882,
+      9,
+      46,
+      0,
+      38,
+      0,
+      2,
+      0
+    ],
+    [
+      31,
+      8,
+      5,
+      911,
+      27,
+      0,
+      18,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      52,
+      29,
+      861,
+      0,
+      53,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      980,
+      0,
+      12,
+      1,
+      7
+    ],
+    [
+      98,
+      0,
+      65,
+      31,
+      69,
+      0,
+      731,
+      0,
+      5,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      12,
+      0,
+      970,
+      0,
+      18
+    ],
+    [
+      2,
+      0,
+      3,
+      1,
+      1,
+      4,
+      1,
+      0,
+      986,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      8,
+      0,
+      33,
+      0,
+      959
+    ]
+  ]
+}
