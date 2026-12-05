@@ -1,0 +1,265 @@
+{
+  "experiment": "extension_mobilenetv3_mlp",
+  "model": "MobileNetV3-Small (IMAGENET1K_V1, frozen 576 features) + StandardScaler + MLP(256, ReLU, alpha=0.01)",
+  "task": 4,
+  "level": "C",
+  "split": "validation",
+  "final_test_used": false,
+  "seed": 42,
+  "pre_registration_commit": "a064451",
+  "success_criterion": {
+    "target_val_macro_f1": 0.9221,
+    "achieved_val_macro_f1": 0.924464,
+    "target_upper_cluster_errors_lt": 538,
+    "achieved_upper_cluster_errors": 467,
+    "criterion_met": true
+  },
+  "split_counts": {
+    "train": {
+      "examples": 49926,
+      "groups": 49798
+    },
+    "validation": {
+      "examples": 9986,
+      "groups": 9960
+    }
+  },
+  "hyperparameters": {
+    "hidden_layer_sizes": [
+      256
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.01,
+    "batch_size": 256,
+    "learning_rate_init": 0.001,
+    "max_iter": 100,
+    "early_stopping": true,
+    "validation_fraction": 0.1,
+    "n_iter_no_change": 10,
+    "epochs_trained": 41,
+    "converged": true
+  },
+  "parameters": {
+    "frozen_encoder_params": 927008,
+    "trained_scaler_params": 1152,
+    "trained_mlp_params": 150282,
+    "trained_total_params": 151434
+  },
+  "train_macro_f1": 0.9935734649737438,
+  "train_accuracy": 0.9935704843167888,
+  "cost": {
+    "reused_extract_train_time_s": 31.2012,
+    "reused_extract_val_time_s": 6.2357,
+    "fit_time_s": 8.5246,
+    "grid_fit_total_time_s": 20.3219,
+    "val_predict_time_s": 0.0082,
+    "base_rss_mb": 815.67,
+    "rss_mb": 1199.39,
+    "rss_delta_mb": 383.72,
+    "fit_peak_alloc_mb": 247.0,
+    "model_size_kb": 1783.8
+  },
+  "hardware": {
+    "python": "3.12.16",
+    "os": "macOS-27.2.1-arm64-arm-64bit",
+    "cpu": "arm",
+    "cpu_cores_physical": 12,
+    "cpu_threads_logical": 12,
+    "ram_gb": 18.0,
+    "device": "cpu",
+    "versions": {
+      "scikit_learn": "1.9.1",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "joblib": "1.6.0",
+      "psutil": "7.2.2"
+    }
+  },
+  "macro_f1": 0.9244639140606357,
+  "accuracy": 0.9246945724013619,
+  "per_class": {
+    "T-shirt/top": {
+      "precision": 0.8603515625,
+      "recall": 0.8818818818818819,
+      "f1": 0.8709836875926842,
+      "support": 999
+    },
+    "Trouser": {
+      "precision": 0.9899091826437941,
+      "recall": 0.990909090909091,
+      "f1": 0.9904088844018173,
+      "support": 990
+    },
+    "Pullover": {
+      "precision": 0.8852941176470588,
+      "recall": 0.903,
+      "f1": 0.8940594059405941,
+      "support": 1000
+    },
+    "Dress": {
+      "precision": 0.9129129129129129,
+      "recall": 0.912,
+      "f1": 0.912456228114057,
+      "support": 1000
+    },
+    "Coat": {
+      "precision": 0.8865671641791045,
+      "recall": 0.8918918918918919,
+      "f1": 0.8892215568862275,
+      "support": 999
+    },
+    "Sandal": {
+      "precision": 0.9801587301587301,
+      "recall": 0.988,
+      "f1": 0.9840637450199203,
+      "support": 1000
+    },
+    "Shirt": {
+      "precision": 0.8095238095238095,
+      "recall": 0.7657657657657657,
+      "f1": 0.7870370370370371,
+      "support": 999
+    },
+    "Sneaker": {
+      "precision": 0.9538310412573674,
+      "recall": 0.971,
+      "f1": 0.9623389494549058,
+      "support": 1000
+    },
+    "Bag": {
+      "precision": 0.989,
+      "recall": 0.98998998998999,
+      "f1": 0.9894947473736868,
+      "support": 999
+    },
+    "Ankle boot": {
+      "precision": 0.9764344262295082,
+      "recall": 0.953,
+      "f1": 0.9645748987854251,
+      "support": 1000
+    }
+  },
+  "confusion_matrix": [
+    [
+      881,
+      0,
+      20,
+      15,
+      3,
+      0,
+      78,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      981,
+      0,
+      5,
+      2,
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    [
+      20,
+      1,
+      903,
+      11,
+      31,
+      0,
+      32,
+      0,
+      2,
+      0
+    ],
+    [
+      26,
+      8,
+      4,
+      912,
+      27,
+      0,
+      21,
+      0,
+      1,
+      1
+    ],
+    [
+      3,
+      1,
+      36,
+      22,
+      891,
+      0,
+      46,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      988,
+      0,
+      7,
+      1,
+      4
+    ],
+    [
+      92,
+      0,
+      56,
+      33,
+      50,
+      0,
+      765,
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      13,
+      0,
+      971,
+      0,
+      16
+    ],
+    [
+      2,
+      0,
+      1,
+      1,
+      1,
+      1,
+      3,
+      0,
+      989,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      6,
+      0,
+      40,
+      1,
+      953
+    ]
+  ]
+}

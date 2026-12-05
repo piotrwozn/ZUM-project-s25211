@@ -175,7 +175,7 @@ Wyniki na validation:
 | Trivial baseline | 2 | `macro-F1 = 0.0182` | `accuracy = 0.1001` (`stratified`: `macro-F1 = 0.1032`, `acc = 0.1032`) | `fit 0.18 s`, `val 0.03 s`, `ΔRSS 154 MB` (`959 MB` proc. z `torch`), CPU (i9-14900K, bez GPU) | `DummyClassifier(most_frequent)` w `Pipeline`; 9 klas ma `F1 = 0` |
 | Baseline | 2 | `macro-F1 = 0.8527` | `accuracy = 0.8534` (F1 klas: od `0.6103` `Shirt` do `0.9708` `Trouser`) | `fit 10.23 s` (siatka 4× `C`: `112.5 s`), `val 0.04 s`, `ΔRSS 217 MB` (`1022 MB` proc., `31.9 KB` model), CPU (i9-14900K, bez GPU) | `Pipeline`: piksele `/ 255.0` → `LogisticRegression(C=0.1, lbfgs)`; `final test` nieużywany |
 | Podejście pretrained | 3 | `macro-F1 = 0.9151` | `accuracy = 0.9155` (F1 klas: od `0.7650` `Shirt` do `0.9870` `Bag`; `+0.0624` vs baseline) | `ekstrakcja 31.20 s` (`train`) + `6.24 s` (`val`, MPS), `fit 2.31 s` (siatka 4× `C`: `15.09 s`), `val pred 0.0052 s`, `ΔRSS 343 MB` (`917 MB` proc., `37.4 KB` `Pipeline` + `9.83 MB` wagi encodera), Apple Silicon MPS + CPU (`12` rdzeni, `18 GB` RAM) | Zamrożony `MobileNetV3 Small` (`IMAGENET1K_V1`, 576 cech) → `StandardScaler` → `LogisticRegression(C=0.1, lbfgs)`; `final test` nieużywany |
-| Rozszerzenie | 4 | | | | |
+| Rozszerzenie | 4 | `macro-F1 = 0.9245` | `accuracy = 0.9247` (F1 klas: od `0.7870` `Shirt` do `0.9904` `Trouser`; `+0.0094` vs Zad. 3, `+0.0718` vs baseline) | `fit 8.52 s` (siatka 4× MLP: `20.32 s`, na zapisanych cechach z Zad. 3), `val pred 0.0082 s`, `ΔRSS 384 MB` (`1199 MB` proc., `1.74 MB` `Pipeline` + `9.83 MB` wagi encodera), CPU (`macOS arm64`, `12` rdzeni, `18 GB` RAM) | Zamrożony `MobileNetV3 Small` (576 cech) → `StandardScaler` → `MLP(256, ReLU, alpha=0.01, early_stopping)`; hipoteza potwierdzona (`0.9245 ≥ 0.9221`, błędy górnej garderoby `467 < 538`); `final test` nieużywany |
 
 ### Zadanie 2 — baseline (poziom A)
 
@@ -209,6 +209,22 @@ Szczegóły, wykresy i pełne tabele znajdują się w [notebooks/03_pretrained.i
 3. **Kryterium sukcesu:** rozszerzenie uznamy za pomocne, jeśli najlepsza konfiguracja z ustalonej siatki 4 modeli MLP (`hidden_layer_sizes ∈ {(128,), (256,)}`, `alpha ∈ {0.01, 0.1}`, ten sam budżet 4 konfiguracji co w Zadaniach 2 i 3; `Adam`, `batch_size=256`, `max_iter=100`, `early_stopping=True` z wewnętrznym `validation_fraction=0.1` wyłącznie w obrębie `train`, `n_iter_no_change=10`, `random_state=42`, poprzedzone `StandardScaler` w `Pipeline`) osiągnie na `validation` **`macro-F1 ≥ 0.9221`** (poprawa o co najmniej **+0.0070** / +0.70 p.p. ponad `0.9151` z Zadania 3 — próg odpowiadający 95% przedziałowi ufności `±0.6–0.7 p.p.` oszacowanemu w Zadaniu 1) oraz zmniejszy liczbę błędów w klastrze górnej garderoby (`< 538`). Mniejsza poprawa lub jej brak będzie równorzędnym wynikiem wskazującym, że głównym ograniczeniem jest sama reprezentacja z zamrożonego encodera na miniaturach `28 × 28`, a nie liniowość klasyfikatora.
 4. **Protokół:** identyczne `train` (`49 926`) i `validation` (`9 986`), ta sama metryka (`macro-F1`), ten sam `seed = 42`, `final test` pozostaje nieużywany.
 
+#### Wyniki, porównanie i interpretacja
+
+Szczegóły, wykresy i pełne tabele znajdują się w [notebooks/04_extension.ipynb](notebooks/04_extension.ipynb) oraz w [results/experiment_log.md](results/experiment_log.md).
+
+1. **Wyniki pre-rejestrowanej siatki 4 konfiguracji MLP (na zapisanych 576 cechach z Zadania 3):** wszystkie 4 konfiguracje zbiegły przez wewnętrzny `early_stopping` (`19–41` epok, bez ostrzeżeń). Optimum na `validation` osiągnęła konfiguracja **`hidden_layer_sizes=(256,)`, `alpha=0.01`**: **`macro-F1 = 0.9245`** (`accuracy = 0.9247`, `train macro-F1 = 0.9936`, `41` epok, `467` błędów w klastrze górnej garderoby). Pozostałe konfiguracje: `(128,), alpha=0.01 → 0.9165`, `(128,), alpha=0.1 → 0.9193`, `(256,), alpha=0.1 → 0.9187`.
+2. **Porównanie na `validation` (poziomy A, B i C) oraz koszt:**
+   * **Jakość:** `Baseline (A)` `0.8527` → `MobileNetV3 + LogReg (B)` `0.9151` (`+0.0624`) → **`MobileNetV3 + MLP (C)` `0.9245`** (`+0.0094` vs B, `+0.0718` vs A). Liczba błędów na `validation` spadła z `1 464` (A) i `844` (B) do **`752`** (`7.53%`, C) — względem Zadania 3 naprawiono `311` przykładów przy `219` regresjach (bilans netto `+92`).
+   * **Klaster górnej garderoby:** błędy spadły z `538` (Zadanie 3) do **`467`** (`-71` błędów, `-13.2%`), a największe przyrosty F1 wobec regresji logistycznej wystąpiły dokładnie w tym klastrze: `Coat` (`0.8576 → 0.8892`, `+0.0317`), `Pullover` (`0.8703 → 0.8941`, `+0.0238`) i `Shirt` (`0.7650 → 0.7870`, `+0.0220`). W klasach obuwia wynik praktycznie się nie zmienił (`Sneaker` `-0.0004`, `Ankle boot` `-0.0017`).
+   * **Koszt:** wielokrotnie wykorzystano gotowe cechy z Zadania 3 (ten sam koszt ekstrakcji `31.20 s` `train` + `6.24 s` `validation` na MPS); trening wybranego MLP na CPU zajął `8.52 s` (cała siatka 4 konfiguracji: `20.32 s`, predykcja na `validation`: `0.0082 s`, `RSS = 1199.4 MB`, `ΔRSS = 383.7 MB`, `fit_peak_alloc = 247.0 MB`). Rozmiar zapisanego `Pipeline` wzrósł z `37.4 KB` (B) do `1 783.8 KB` (`1.74 MB`, `150 282` trenowanych parametrów MLP + `1 152` `StandardScaler` przy tych samych `927 008` zamrożonych parametrach encodera).
+3. **Czy hipoteza się potwierdziła?** **Tak** — oba pre-rejestrowane w commicie `a064451` kryteria zostały spełnione (`val macro-F1 = 0.9245 ≥ 0.9221` oraz błędy w klastrze górnej garderoby `467 < 538`). Nieliniowa warstwa ukryta na tych samych cechach `MobileNetV3 Small` pozwoliła lepiej rozdzielić nakładające się klasy górnej garderoby niż granica liniowa.
+4. **Czego ten wynik nie dowodzi:**
+   * Wynik `0.9245` jest estymatą deweloperską po wyborze najlepszej z 4 konfiguracji na `validation` — niezależną ocenę generalizacji da dopiero jednorazowy `final test` w Zadaniu 5 po `final-freeze`.
+   * Przewaga `+0.0094` nad regresją logistyczną jest umiarkowana (niewiele ponad szerokość 95% przedziału ufności `±0.6–0.7 p.p.`), a duża luka `train = 0.9936` vs `val = 0.9245` wskazuje na wyraźne przeuczenie MLP mimo `alpha=0.01` i early stoppingu.
+   * Eksperyment dotyczy jednego seeda (`42`) i zamrożonych cech — nie dowodzi stabilności przewagi na wszystkich seedach ani przewagi nad fine-tuningiem całego encodera, a `467 / 752` (`62.1%`) błędów nadal pozostaje w klastrze górnej garderoby (w tym nierozwiązane `train_54980` i `train_59990`), co odzwierciedla ograniczenie samych miniatur `28 × 28`.
+   * Wewnętrzny `early_stopping` w `MLPClassifier` (`validation_fraction=0.1`) dzieli `train` losowo po przykładach, a nie po `group_id` (w obrębie `train` znajduje się 128 kopii bliskich duplikatów na 49 926 obrazów, czyli `0.25%`); nie wpływa to na niezależność zewnętrznego `validation` ani `final test`, ale może minimalnie opóźniać moment zatrzymania w obrębie `train`.
+
 Wynik na final test, wyłącznie dla finalnego systemu i dopiero po utworzeniu tagu `final-freeze`:
 
 | System | Metryka główna | Metryki pomocnicze |
@@ -227,11 +243,13 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 4. **Kolejność uruchamiania:** oba notebooki uruchamiane są z katalogu `notebooks/` (wspólny kod jest w `src/fmnist.py`):
     * Zadanie 1: `notebooks/01_data_and_protocol.ipynb` (audyt i utworzenie `splits/`);
     * Zadanie 2: `notebooks/02_baseline.ipynb` (wczytuje wyłącznie `train` i `validation` ze `splits/`, bez `final test`, zapisuje wyniki do `results/validation/`);
-    * Zadanie 3: `notebooks/03_pretrained.ipynb` (wczytuje wyłącznie `train` i `validation` ze `splits/`, ekstrahuje 576-wymiarowe cechy z `MobileNetV3 Small` do lokalnego `data/features/`, dopasowuje `StandardScaler + LogisticRegression`, zapisuje wyniki do `results/validation/`).
+    * Zadanie 3: `notebooks/03_pretrained.ipynb` (wczytuje wyłącznie `train` i `validation` ze `splits/`, ekstrahuje 576-wymiarowe cechy z `MobileNetV3 Small` do lokalnego `data/features/`, dopasowuje `StandardScaler + LogisticRegression`, zapisuje wyniki do `results/validation/`);
+    * Zadanie 4: `notebooks/04_extension.ipynb` (wczytuje zapisane cechy z `data/features/mobilenet_v3_small_train_val.npz`, weryfikuje identyfikatory ze `splits/`, uruchamia pre-rejestrowaną siatkę 4 konfiguracji `StandardScaler + MLPClassifier`, zapisuje wyniki do `results/validation/`).
 5. **Sprzęt i czas:**
     * Zadanie 1: odległości między obrazami liczone są na karcie RTX 4080 SUPER, co zajmuje około minuty (na CPU kilka minut);
     * Zadanie 2: całość liczona wyłącznie na CPU (`Intel Core i9-14900K`, `63.7 GB` RAM, bez GPU); trening wybranego `LogisticRegression` (`C=0.1`) trwa ok. `10.2 s` (cała siatka 4 wartości `C` ok. `112.5 s`, `DummyClassifier` `< 0.2 s`);
-    * Zadanie 3: ekstrakcja cech `MobileNetV3 Small` liczona na Apple Silicon MPS (`macOS arm64`, `12` rdzeni, `18.0 GB` RAM, `Python 3.12.16`, `torch 2.14.1`, `torchvision 0.29.1`) zajmuje `31.2 s` (`train`) + `6.2 s` (`validation`), a dopasowanie `StandardScaler + LogisticRegression` (`C=0.1`) na CPU trwa `2.3 s` (cała siatka 4 wartości `C`: `15.1 s`).
+    * Zadanie 3: ekstrakcja cech `MobileNetV3 Small` liczona na Apple Silicon MPS (`macOS arm64`, `12` rdzeni, `18.0 GB` RAM, `Python 3.12.16`, `torch 2.14.1`, `torchvision 0.29.1`) zajmuje `31.2 s` (`train`) + `6.2 s` (`validation`), a dopasowanie `StandardScaler + LogisticRegression` (`C=0.1`) na CPU trwa `2.3 s` (cała siatka 4 wartości `C`: `15.1 s`);
+    * Zadanie 4: trening wybranego `StandardScaler + MLPClassifier(256, alpha=0.01)` na CPU (`macOS arm64`, `12` rdzeni, `18.0 GB` RAM) trwa `8.5 s` (cała siatka 4 konfiguracji: `20.3 s`) na zapisanych cechach z Zadania 3.
 6. **Wersja podziału:** wiążące są pliki podziału zapisane w repozytorium. Na innym sprzęcie odległości liczone w float32 mogą minimalnie różnić się na granicy progu, a inna wersja scikit-learn może inaczej przydzielić grupy do validation. Dlatego kolejne etapy wczytują identyfikatory z `splits/` i nie tworzą podziału od nowa.
 
 ## Ograniczenia
@@ -241,8 +259,8 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 3. Niska rozdzielczość (28 × 28) i skala szarości wyraźnie różnią się od danych ImageNet. Powiększenie obrazu nie dodaje informacji, więc wynik modelu pretrained dotyczy tego konkretnego przeniesienia między domenami, a nie MobileNetV3 w ogóle.
 4. Wszystkie obrazy pochodzą z jednego sklepu i mają jeden styl zdjęć, więc wyników nie można automatycznie przenieść na inne zdjęcia ubrań.
 5. Model liniowy na surowych pikselach (`LogisticRegression`) nie jest odporny na różnice długości rękawów, kroju, kołnierzyka ani kontrastowych wzorów na ubraniach, co powoduje silne nakładanie się klas `Shirt`, `T-shirt/top`, `Pullover` i `Coat`.
-6. Wyniki `macro-F1 = 0.8527` (Zadanie 2) oraz `0.9151` (Zadanie 3) na `validation` po wyborze parametru `C` na tym samym zbiorze są estymatami deweloperskimi, a nie niezależną oceną końcową.
-7. Porównanie czasów obliczeń między Zadaniem 2 (CPU Intel Core i9-14900K, Windows) a Zadaniem 3 (Apple Silicon MPS + CPU, macOS) odbywało się na różnym sprzęcie, dlatego czasy są orientacyjne dla danego stanowiska.
+6. Wyniki `macro-F1 = 0.8527` (Zadanie 2), `0.9151` (Zadanie 3) oraz `0.9245` (Zadanie 4) na `validation` po wyborze konfiguracji na tym samym zbiorze są estymatami deweloperskimi, a nie niezależną oceną końcową.
+7. Porównanie czasów obliczeń między Zadaniem 2 (CPU Intel Core i9-14900K, Windows) a Zadaniami 3–4 (Apple Silicon MPS + CPU, macOS) odbywało się na różnym sprzęcie, dlatego czasy są orientacyjne dla danego stanowiska.
 
 ## Dziennik zmian
 
@@ -251,6 +269,7 @@ Pełny zapis jest w `final_system.md`. [Krótkie uzasadnienie wyboru na podstawi
 | 2026-11-08 | 1 | Audyt danych, grupowanie bliskich duplikatów (RMSE ≤ 0.05, również po odbiciu i przesunięciu), usunięcie z train 88 kopii obrazów testowych, podział train / validation (StratifiedGroupKFold, seed 42), zamrożenie oficjalnego testu jako final test. |
 | 2026-11-28 | 2 | Trivial baseline (`DummyClassifier` `most_frequent` oraz kontrolnie `stratified`) i baseline poziomu A (piksele `[0, 1]` + `LogisticRegression` w `Pipeline`, dobór `C` na `validation`, macierz pomyłek, analiza 5 błędów, zapis wyników i modelu `.joblib` w `results/validation/`, dziennik eksperymentów). `Final test` nieużywany. |
 | 2026-12-05 | 3 | Podejście pretrained poziomu B (zamrożony `MobileNetV3 Small` `IMAGENET1K_V1` → 576 cech + `StandardScaler` + `LogisticRegression` `C=0.1` w `Pipeline`, `validation macro-F1 = 0.9151`, porównanie z baseline, koszt i analiza błędów naprawionych oraz regresji, zapis wyników w `results/validation/` i lokalnego cache cech w `data/features/`). `Final test` nieużywany. |
+| 2026-12-05 | 4 | Pre-rejestracja hipotezy i kryterium sukcesu poziomu C (commit `a064451`), a następnie eksperyment `MLPClassifier` na zapisanych 576 cechach `MobileNetV3 Small` (`hidden=(256,)`, `alpha=0.01`, `validation macro-F1 = 0.9245`, błędy górnej garderoby `467 < 538` — hipoteza potwierdzona), porównanie A/B/C, koszt i zapis wyników w `results/validation/`. `Final test` nieużywany. |
 
 ## Licencja projektu
 

@@ -1,0 +1,5 @@
+hidden_units,alpha,mlp_params,train_macro_f1,train_accuracy,val_macro_f1,val_accuracy,upper_cluster_errors,epochs,converged,fit_seconds,val_predict_seconds,fit_peak_alloc_mb
+128,0.01,75146,0.970062,0.970056,0.916546,0.916683,516,21,True,3.2628,0.0073,247.04
+128,0.1,75146,0.962339,0.962384,0.919329,0.919587,508,19,True,2.864,0.0067,247.0
+256,0.01,150282,0.993573,0.99357,0.924464,0.924695,467,41,True,8.5246,0.0082,247.0
+256,0.1,150282,0.981565,0.981593,0.918719,0.919287,514,27,True,5.6705,0.0083,247.0
